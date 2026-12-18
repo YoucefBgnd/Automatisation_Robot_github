@@ -1,0 +1,12 @@
+.venv/
+__pycache__/
+.robotcode_cache/
+results/
+resultats/
+pabot_results/
+.pabotsuitenames
+output.xml
+log.html
+report.html
+*.pyc
+.env

@@ -1,0 +1,2 @@
+--variable BROWSER:edge
+--outputdir results/edge

@@ -1,0 +1,5 @@
+*** Test Cases ***,${type_scenario},${scenario},${montant},${tps},${tvq},${total}
+Nominal - Dépense de 100 dollars,Nominal,"Calcul des taxes sur 100 dollars","100,00","5,00","9,98","114,98"
+Nominal - Saisie sans décimales,Nominal,"Calcul avec un montant entier","100","5,00","9,98","114,98"
+Alternatif - Montant nul,Alternatif,"Aucune taxe pour un montant nul","0,00","0,00","0,00","0,00"
+Alternatif - Montant minimal,Alternatif,"Arrondi pour un cent","0,01","0,00","0,00","0,01"
