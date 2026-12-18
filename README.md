@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="docs/banner.svg" alt="Automatisation de tests : formulaire de contact et calculateur de taxes vérifiés en parallèle sur Chrome, Edge et Firefox" width="100%">
+<img src="https://capsule-render.vercel.app/api?type=rect&color=0E2238&height=180&text=Automatisation%20de%20tests&fontColor=F2F6FA&fontSize=46&fontAlignY=42&desc=Formulaire%20de%20contact%20et%20calculateur%20de%20taxes%2C%20en%20parall%C3%A8le%20sur%20Chrome%2C%20Edge%20et%20Firefox&descSize=17&descAlignY=66&descAlign=50" alt="Automatisation de tests : formulaire de contact et calculateur de taxes, en parallèle sur Chrome, Edge et Firefox" width="100%">
 
 <br>
 
@@ -52,7 +52,66 @@ Il valide le formulaire de contact et la création d’un ticket de test, ainsi 
 
 Les fichiers CSV alimentent les suites de tests. Celles-ci appellent des mots-clés partagés, qui pilotent le navigateur avec SeleniumLibrary, Selenium et Selenium Manager.
 
-<img src="docs/architecture.svg" alt="Schéma d’architecture : les CSV alimentent les suites de tests via DataDriver, les suites appellent des mots-clés qui pilotent SeleniumLibrary, Selenium et Selenium Manager, lesquels contrôlent Chrome, Edge et Firefox face au site testé et au portail de tickets, et les résultats sont écrits dans results" width="100%">
+```mermaid
+flowchart LR
+    subgraph D["Données"]
+        CSV1["EPW1_consentement_contact.csv<br/>4 cas"]
+        CSV2["F09_taxes_100_dollars.csv<br/>4 cas"]
+    end
+    subgraph S["Suites de tests (tests/)"]
+        DD["DataDriver<br/>1 ligne du CSV = 1 cas de test"]
+        T1["EPW1_consentement_contact.robot"]
+        T2["F09_taxes_calculateur.robot"]
+    end
+    subgraph K["Mots-clés (resources/)"]
+        K2["scenario_keywords.resource<br/>consentement, taxes"]
+        K1["common.robot<br/>navigateur, capture d’échec"]
+    end
+    subgraph P["Pilotage"]
+        SL["SeleniumLibrary 6.9.0"] --> SE["Selenium 4.55.0"] --> SM["Selenium Manager<br/>navigateurs et pilotes"]
+    end
+    subgraph B["Navigateurs"]
+        CH["Chrome"]
+        ED["Microsoft Edge"]
+        FF["Firefox"]
+    end
+    SITE["Site testé<br/>localhost:8085, non inclus"]
+    PORTAIL["Portail de tickets externe<br/>crée un vrai ticket"]
+    RES["results/<br/>output.xml, log.html, report.html"]
+
+    CSV1 --> DD
+    CSV2 --> DD
+    DD --> T1
+    DD --> T2
+    T1 --> K2
+    T2 --> K2
+    K2 --> K1
+    K1 --> SL
+    SM --> B
+    B --> SITE
+    B -.-> PORTAIL
+    S -.->|produit| RES
+
+    classDef donnees fill:#FCE9B8,stroke:#F2B134,color:#3B2A00
+    classDef suites fill:#D6E6FD,stroke:#5B9CF5,color:#0B2A55
+    classDef motscles fill:#CDF5EF,stroke:#2DD4BF,color:#06403A
+    classDef pilotage fill:#E6DEFC,stroke:#A78BFA,color:#2A1A5E
+    classDef cibles fill:#FFE2CC,stroke:#FB923C,color:#5A2400
+    classDef sortie fill:#E3E8EE,stroke:#94A3B8,color:#1E293B
+    classDef alerte fill:#FFF1CC,stroke:#F5A524,color:#4A3000
+    class CSV1,CSV2 donnees
+    class DD,T1,T2 suites
+    class K1,K2 motscles
+    class SL,SE,SM pilotage
+    class CH,ED,FF,SITE cibles
+    class RES sortie
+    class PORTAIL alerte
+    style D fill:transparent,stroke:#F2B134,stroke-width:2px
+    style S fill:transparent,stroke:#5B9CF5,stroke-width:2px
+    style K fill:transparent,stroke:#2DD4BF,stroke-width:2px
+    style P fill:transparent,stroke:#A78BFA,stroke-width:2px
+    style B fill:transparent,stroke:#FB923C,stroke-width:2px
+```
 
 ### Technologies
 
@@ -69,9 +128,35 @@ Selenium Manager est fourni par Selenium et sert à résoudre les navigateurs et
 
 ### Exécution en parallèle
 
-Le lanceur prépare d’abord les navigateurs, puis démarre un processus Pabot par navigateur. Les trois sorties sont fusionnées à la fin dans un rapport global.
+Le lanceur prépare d’abord les navigateurs, puis démarre un processus Pabot par navigateur. Chaque navigateur écrit dans son propre dossier de résultats, sans conflit d’écriture. Les trois sorties sont fusionnées à la fin dans un rapport global.
 
-<img src="docs/execution-parallele.svg" alt="Schéma d’exécution : run_tests.ps1 lance preparer_navigateurs.py, puis trois processus Pabot indépendants pour Chrome, Edge et Firefox, chacun avec son dossier de résultats; rebot fusionne les trois sorties dans results/rapport_global" width="100%">
+```mermaid
+flowchart LR
+    A["run_tests.ps1<br/>lanceur Windows"] --> B["preparer_navigateurs.py<br/>navigateurs et pilotes"]
+    B --> P1["Pabot, 2 processus<br/>config/chrome.args"]
+    B --> P2["Pabot, 2 processus<br/>config/edge.args"]
+    B --> P3["Pabot, 2 processus<br/>config/firefox.args"]
+    P1 --> R1["results/chrome<br/>8 tests"]
+    P2 --> R2["results/edge<br/>8 tests"]
+    P3 --> R3["results/firefox<br/>8 tests"]
+    R1 --> F["rebot<br/>fusion des trois sorties"]
+    R2 --> F
+    R3 --> F
+    F --> G["results/rapport_global<br/>24 tests"]
+
+    classDef lancement fill:#D3EEFC,stroke:#38BDF8,color:#05324A
+    classDef outil fill:#E6DEFC,stroke:#A78BFA,color:#2A1A5E
+    classDef pabot fill:#D6E6FD,stroke:#5B9CF5,color:#0B2A55
+    classDef sortie fill:#E3E8EE,stroke:#94A3B8,color:#1E293B
+    classDef final fill:#D5F5E0,stroke:#4ADE80,color:#06381C
+    class A,F lancement
+    class B outil
+    class P1,P2,P3 pabot
+    class R1,R2,R3 sortie
+    class G final
+```
+
+Le code de sortie du lanceur est non nul dès qu’un test échoue dans l’un des trois navigateurs.
 
 ## Périmètre testé
 
@@ -103,44 +188,36 @@ Chaque test ouvre et ferme son propre navigateur. Les deux suites ne reposent pa
 
 ## Structure du projet
 
-Les couleurs du schéma indiquent le rôle de chaque élément.
-
-<img src="docs/structure.svg" alt="Arborescence du dépôt colorée par rôle : tests, resources, data/scenarios, config, scripts, lanceurs run_tests, requirements.txt, fichiers du dépôt et dossier results généré" width="100%">
-
-<details>
-<summary>Version texte de l’arborescence</summary>
+Les pastilles de couleur indiquent le rôle de chaque élément : 🔵 suites de tests, 🟢 mots-clés, 🟡 données, 🟠 lancement et configuration, 🟣 outils et dépendances, ⚪ dépôt et éléments générés.
 
 ```text
 Automatisation_Robot/
-├── .gitattributes
-├── .gitignore
-├── .vscode/
-│   └── settings.json
-├── README.md
-├── requirements.txt
-├── run_tests.ps1
-├── run_tests.sh
-├── config/
+├── 🔵 tests/                          # suites de tests
+│   ├── EPW1_consentement_contact.robot
+│   └── F09_taxes_calculateur.robot
+├── 🟢 resources/                      # mots-clés partagés
+│   ├── common.robot
+│   └── scenario_keywords.resource
+├── 🟡 data/
+│   └── scenarios/                     # jeux de données CSV (UTF-8)
+│       ├── EPW1_consentement_contact.csv
+│       └── F09_taxes_100_dollars.csv
+├── 🟠 config/                         # un fichier d’arguments par navigateur
 │   ├── chrome.args
 │   ├── edge.args
 │   └── firefox.args
-├── data/
-│   └── scenarios/
-│       ├── EPW1_consentement_contact.csv
-│       └── F09_taxes_100_dollars.csv
-├── docs/                     # schémas SVG de ce README
-├── resources/
-│   ├── common.robot
-│   └── scenario_keywords.resource
-├── scripts/
-│   └── preparer_navigateurs.py
-├── tests/
-│   ├── EPW1_consentement_contact.robot
-│   └── F09_taxes_calculateur.robot
-└── results/                  # créé automatiquement, ignoré par Git
+├── 🟣 scripts/
+│   └── preparer_navigateurs.py        # prépare navigateurs et pilotes
+├── 🟠 run_tests.ps1                   # lanceur Windows
+├── 🟠 run_tests.sh                    # lanceur Bash (non validé de bout en bout)
+├── 🟣 requirements.txt                # dépendances aux versions exactes
+├── ⚪ .gitignore
+├── ⚪ .gitattributes
+├── ⚪ .vscode/
+│   └── settings.json
+├── ⚪ README.md
+└── ⚪ results/                        # créé automatiquement, ignoré par Git
 ```
-
-</details>
 
 | Élément | Rôle |
 |---|---|
@@ -151,7 +228,6 @@ Automatisation_Robot/
 | `scripts/preparer_navigateurs.py` | Utilise Selenium Manager pour préparer les navigateurs et pilotes dans le cache Selenium, sans modifier les navigateurs système. |
 | `run_tests.ps1` | Lanceur Windows. `run_tests.sh` est l’équivalent pour les environnements compatibles avec Bash. |
 | `requirements.txt` | Épingle les dépendances directes du projet. |
-| `docs/` | Schémas SVG utilisés par ce README. |
 | `results/` | Rapports, journaux et captures produits. Non versionné. |
 | `.vscode/settings.json` | Réglage d’environnement Python pour VS Code. |
 
